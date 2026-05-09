@@ -115,6 +115,21 @@ npm install
 npm run dev
 ```
 
+## GitHub Pages
+
+The repo is configured to deploy to GitHub Pages from `main` with GitHub Actions.
+
+- expected URL: `https://yuiseki.github.io/poc-maplibre-cog-warp-protocol/`
+- workflow: [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml)
+
+The workflow builds with:
+
+```bash
+VITE_BASE_PATH=/poc-maplibre-cog-warp-protocol/
+```
+
+Local development does not need that variable. `npm run dev` keeps using `/`.
+
 ## Scripts
 
 ```bash
