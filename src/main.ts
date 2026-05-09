@@ -7,7 +7,11 @@ import './style.css'
 import { warpTileNearest } from './warp/warpTileNearest'
 
 const initialExample = EXAMPLE_COGS[0]
-const initialMode: CogwarpMode = 'debug-grid'
+const initialMode: CogwarpMode = 'debug'
+
+function formatModeLabel(mode: CogwarpMode): string {
+  return mode === 'debug' ? 'debug-grid' : mode
+}
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div class="app-shell">
@@ -26,7 +30,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <label class="field">
         <span>Protocol mode</span>
         <select id="mode-select">
-          <option value="debug-grid">debug-grid</option>
+          <option value="debug">debug-grid</option>
           <option value="warp-nearest">warp-nearest</option>
         </select>
       </label>
@@ -46,7 +50,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 
       <section class="panel">
         <h2>Status</h2>
-        <p id="status-line">Debug raster tile protocol active.</p>
+      <p id="status-line">Debug raster tile protocol active.</p>
         <p class="muted">Open DevTools to inspect z/x/y requests and target EPSG:3857 tile bounds.</p>
       </section>
 
@@ -87,12 +91,12 @@ select.addEventListener('change', () => {
     return
   }
   setExample(next)
-  statusLine.textContent = `${modeSelect.value} active for ${next.id}`
+  statusLine.textContent = `${formatModeLabel(modeSelect.value as CogwarpMode)} active for ${next.id}`
 })
 
 modeSelect.addEventListener('change', () => {
   setMode(modeSelect.value as CogwarpMode)
-  statusLine.textContent = `${modeSelect.value} active for ${select.value}`
+  statusLine.textContent = `${formatModeLabel(modeSelect.value as CogwarpMode)} active for ${select.value}`
 })
 
 inspectButton.addEventListener('click', async () => {
@@ -105,7 +109,7 @@ inspectButton.addEventListener('click', async () => {
 
   try {
     const metadata = await readCogMetadata(active.cogUrl)
-    const warpAttempt = await warpTileNearest(active.cogUrl, tile)
+  const warpAttempt = await warpTileNearest(active.cogUrl, tile)
     console.log('[cogwarp] metadata', metadata)
     console.log('[cogwarp] warpAttempt', warpAttempt.plan)
     inspectOutput.textContent = JSON.stringify(
@@ -113,11 +117,21 @@ inspectButton.addEventListener('click', async () => {
         example: active.id,
         tile,
         sourceProjection: metadata.sourceProjection,
+        rasterWarnings: metadata.rasterWarnings,
         imageCount: metadata.imageCount,
         baseBoundingBox: metadata.baseBoundingBox,
+        sourceBaseResolution: metadata.baseResolution,
+        overviewResolutions: metadata.images.map((entry) => ({
+          index: entry.index,
+          resolution: entry.estimatedResolution,
+        })),
         selectedOverviewIndex: warpAttempt.plan.selectedOverviewIndex,
         selectedOverviewResolution: warpAttempt.plan.selectedOverviewResolution,
         sourceWindow: warpAttempt.plan.sourceWindow,
+        sourceWindowSize: warpAttempt.plan.sourceWindowSize,
+        targetResolutionInSourceUnits: warpAttempt.plan.targetResolutionInSourceUnits,
+        validPixelCount: warpAttempt.plan.validPixelCount,
+        nonTransparentPixelCount: warpAttempt.plan.nonTransparentPixelCount,
       },
       null,
       2,

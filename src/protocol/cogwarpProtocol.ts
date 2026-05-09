@@ -3,7 +3,7 @@ import type { AddProtocolAction } from 'maplibre-gl'
 import { formatBbox, parseTilePath, tileBbox3857 } from '../geo/tileMath'
 import { warpTileNearest } from '../warp/warpTileNearest'
 
-export type CogwarpMode = 'debug-grid' | 'warp-nearest'
+export type CogwarpMode = 'debug' | 'warp-nearest'
 
 export type ParsedCogwarpRequest = {
   z: number
@@ -16,7 +16,7 @@ export type ParsedCogwarpRequest = {
 
 let protocolRegistered = false
 
-export function buildCogwarpTileTemplate(cogUrl: string, mode: CogwarpMode = 'debug-grid'): string {
+export function buildCogwarpTileTemplate(cogUrl: string, mode: CogwarpMode = 'debug'): string {
   const params = new URLSearchParams()
   params.set('mode', mode)
   params.set('cog', cogUrl)
@@ -27,7 +27,7 @@ export function parseCogwarpRequest(rawUrl: string): ParsedCogwarpRequest {
   const url = new URL(rawUrl)
   const { z, x, y } = parseTilePath(url.pathname)
   const requestedMode = url.searchParams.get('mode')
-  const mode: CogwarpMode = requestedMode === 'warp-nearest' ? 'warp-nearest' : 'debug-grid'
+  const mode: CogwarpMode = requestedMode === 'warp-nearest' ? 'warp-nearest' : 'debug'
   const cogUrl = url.searchParams.get('cog')
 
   return {
@@ -87,7 +87,7 @@ function getCanvas2dContext(
 
 export async function createDebugGridTile(parsed: ParsedCogwarpRequest, tileSize = 256): Promise<ArrayBuffer> {
   return await createLabeledTile(parsed, tileSize, [
-    parsed.mode,
+    'debug-grid',
     parsed.cogUrl ? parsed.cogUrl.slice(0, 42) : 'no cog url',
     formatBbox(tileBbox3857(parsed.z, parsed.x, parsed.y)),
   ])
@@ -136,7 +136,7 @@ export const cogwarpProtocol: AddProtocolAction = async (requestParameters) => {
   const parsed = parseCogwarpRequest(requestParameters.url)
   const targetTileBbox = tileBbox3857(parsed.z, parsed.x, parsed.y)
 
-  console.debug('[cogwarp] debug-grid request', {
+  console.debug('[cogwarp] protocol request', {
     parsed,
     targetTileBbox,
   })

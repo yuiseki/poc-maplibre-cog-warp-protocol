@@ -61,6 +61,23 @@ export function tileCoordinateFromLngLat(lon: number, lat: number, zoom: number)
   }
 }
 
+export function densifyBboxEdges(bbox: Bbox, segmentsPerEdge = 8): Array<[number, number]> {
+  const points: Array<[number, number]> = []
+
+  for (let index = 0; index <= segmentsPerEdge; index += 1) {
+    const t = index / segmentsPerEdge
+    const x = bbox.minX + (bbox.maxX - bbox.minX) * t
+    const y = bbox.minY + (bbox.maxY - bbox.minY) * t
+
+    points.push([x, bbox.minY])
+    points.push([x, bbox.maxY])
+    points.push([bbox.minX, y])
+    points.push([bbox.maxX, y])
+  }
+
+  return points
+}
+
 export function parseTilePath(pathname: string): TileCoordinate {
   const match = pathname.match(/\/(\d+)\/(\d+)\/(\d+)\.(?:png|jpg|jpeg|webp)$/i)
 

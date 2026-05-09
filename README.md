@@ -38,7 +38,7 @@ Current priorities:
 1. prove `cogwarp://` can feed generated raster tiles into MapLibre
 2. inspect real failing UTM COG metadata in-browser
 3. establish the z/x/y -> source CRS -> source pixel window -> overview selection flow
-4. attempt a nearest-neighbor single-tile warp for one real UTM COG
+4. attempt a nearest-neighbor single-tile warp for one real UTM COG with per-pixel inverse mapping
 
 Not in scope yet:
 
@@ -62,12 +62,12 @@ Current implemented milestones:
 - `warp-nearest` performs a first browser-side single-tile warp attempt using:
   - source CRS detection
   - target EPSG:3857 tile bbox
-  - corner reprojection into source CRS
+  - densified tile-edge reprojection into source CRS
   - overview selection
   - source window estimation
-  - `readRasters({ width, height })` nearest resampling
+  - per-target-pixel inverse mapping and nearest-neighbor sampling
 
-This is still intentionally a PoC. The current warp is an approximate nearest-window warp, not a full GDAL-grade reprojection kernel.
+This is still intentionally a PoC. The current warp is a minimal per-pixel inverse mapping, not a full GDAL-grade reprojection kernel.
 
 ## Example COGs
 
@@ -81,6 +81,20 @@ See:
 
 - [examples/cogs.ts](./examples/cogs.ts)
 - related baseline: `/home/yuiseki/Workspaces/repos/_yuiseki/_study/study-maplibre-cog-protocol`
+
+## Current reference tile
+
+The current fixed reference tile is:
+
+- example: `abidjan-oam-utm32630`
+- tile: `z=13, x=4004, y=3974`
+
+With the current browser-side `warp-nearest` path, that tile produced:
+
+- `validPixelCount = 65536`
+- `nonTransparentPixelCount = 65536`
+
+This is the tile to compare later against a `rio-tiler` or `gdalwarp` reference PNG.
 
 ## Why reprojection / resampling is required
 
@@ -129,8 +143,11 @@ docs/
 
 ## Current limitations
 
-- `warp-nearest` is approximate and does not yet do a full per-pixel inverse reprojection
+- `warp-nearest` is now per-pixel inverse mapping, but still nearest-neighbor only
+- source window estimation still uses a densified envelope, not an exact footprint clip
 - overview affine metadata is not directly available on some images, so overview extents/resolutions are estimated from the base image
+- `GTRasterTypeGeoKey` is currently treated as `PixelIsArea`; `PixelIsPoint` is only logged, not corrected
+- `ModelTransformationTag` with rotation/shear is only logged; the current PoC assumes north-up affine terms
 - no nodata logic yet
 - no bilinear or cubic resampling yet
 - no worker offloading yet
@@ -139,9 +156,19 @@ docs/
 
 ## Next experiments
 
-1. validate whether the approximate `warp-nearest` is visually good enough for a first UTM success case
-2. replace bbox-envelope sampling with a proper per-pixel inverse reprojection path
-3. move warp execution into a Web Worker
-4. add nodata handling and alpha
+1. compare the fixed reference tile against `rio-tiler` or `gdalwarp` output
+2. move warp execution into a Web Worker
+3. add nodata handling and alpha
+4. add bilinear resampling
 5. investigate whether OpenLayers GeoTIFF reprojection patterns or `gdal3.js` are worth borrowing
 6. compare main-thread vs worker execution and quantify the cost
+
+## Reference comparison preparation
+
+The intended reference workflow is:
+
+1. keep the COG URL and tile fixed (`abidjan-oam-utm32630`, `13/4004/3974`)
+2. generate a PNG for the same z/x/y with `rio-tiler` or `gdalwarp`
+3. save that PNG under `docs/reference/` or `examples/reference/`
+4. visually compare it with the browser-side result
+5. later, add a pixel-diff step once the warp path stabilizes

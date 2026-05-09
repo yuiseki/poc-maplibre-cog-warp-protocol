@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseTilePath, tileBbox3857, tileCoordinateFromLngLat } from './tileMath'
+import { densifyBboxEdges, parseTilePath, tileBbox3857, tileCoordinateFromLngLat } from './tileMath'
 
 describe('tileMath', () => {
   it('computes the world bbox for z0/x0/y0', () => {
@@ -26,5 +26,13 @@ describe('tileMath', () => {
       x: 4004,
       y: 3974,
     })
+  })
+
+  it('densifies all four edges of a bbox', () => {
+    const points = densifyBboxEdges({ minX: 0, minY: 0, maxX: 8, maxY: 4 }, 2)
+    expect(points).toContainEqual([0, 0])
+    expect(points).toContainEqual([4, 0])
+    expect(points).toContainEqual([8, 4])
+    expect(points.length).toBe(12)
   })
 })

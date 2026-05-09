@@ -1,6 +1,11 @@
 import { fromUrl, type GeoTIFF, type GeoTIFFImage } from 'geotiff'
 
 import { deriveSourceProjection, type SourceProjection } from '../geo/projection'
+import {
+  createOverviewRasterTransform,
+  createRasterTransform,
+  type RasterTransform,
+} from '../geo/rasterTransform'
 
 export type CogImageMetadata = {
   index: number
@@ -10,6 +15,7 @@ export type CogImageMetadata = {
   tileWidth: number | null
   tileHeight: number | null
   samplesPerPixel: number
+  rasterTransform: RasterTransform
 }
 
 export type CogMetadata = {
@@ -20,6 +26,8 @@ export type CogMetadata = {
   baseResolution: [number, number]
   geoKeys: Record<string, unknown>
   sourceProjection: SourceProjection
+  rasterTransform: RasterTransform
+  rasterWarnings: string[]
   images: CogImageMetadata[]
 }
 
@@ -62,11 +70,23 @@ export async function readCogMetadata(url: string): Promise<CogMetadata> {
     const baseResolution = baseImage.getResolution().slice(0, 2) as [number, number]
     const geoKeys = baseImage.getGeoKeys() as Record<string, unknown>
     const sourceProjection = deriveSourceProjection(geoKeys)
+    const rasterTransform = createRasterTransform(baseImage.fileDirectory, geoKeys)
+    const rasterWarnings = [rasterTransform.warning].filter((value): value is string => value !== null)
 
     const images: CogImageMetadata[] = []
 
     for (let index = 0; index < imageCount; index += 1) {
       const image = await tiff.getImage(index)
+      const overviewTransform =
+        index === 0
+          ? rasterTransform
+          : createOverviewRasterTransform(
+              rasterTransform,
+              baseImage.getWidth(),
+              baseImage.getHeight(),
+              image.getWidth(),
+              image.getHeight(),
+            )
       images.push({
         index,
         width: image.getWidth(),
@@ -75,6 +95,7 @@ export async function readCogMetadata(url: string): Promise<CogMetadata> {
         tileWidth: Number(image.fileDirectory.getValue('TileWidth') ?? 0) || null,
         tileHeight: Number(image.fileDirectory.getValue('TileLength') ?? 0) || null,
         samplesPerPixel: Number(image.fileDirectory.getValue('SamplesPerPixel') ?? 0) || 0,
+        rasterTransform: overviewTransform,
       })
     }
 
@@ -86,6 +107,8 @@ export async function readCogMetadata(url: string): Promise<CogMetadata> {
       baseResolution,
       geoKeys,
       sourceProjection,
+      rasterTransform,
+      rasterWarnings,
       images,
     }
   })()
