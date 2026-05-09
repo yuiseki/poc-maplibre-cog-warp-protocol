@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+
+import { parseTilePath, tileBbox3857 } from './tileMath'
+
+describe('tileMath', () => {
+  it('computes the world bbox for z0/x0/y0', () => {
+    const bbox = tileBbox3857(0, 0, 0)
+
+    expect(bbox.minX).toBeCloseTo(-20037508.342789244)
+    expect(bbox.minY).toBeCloseTo(-20037508.342789244)
+    expect(bbox.maxX).toBeCloseTo(20037508.342789244)
+    expect(bbox.maxY).toBeCloseTo(20037508.342789244)
+  })
+
+  it('parses z/x/y from the custom protocol pathname', () => {
+    expect(parseTilePath('/13/7248/3369.png')).toEqual({
+      z: 13,
+      x: 7248,
+      y: 3369,
+    })
+  })
+})

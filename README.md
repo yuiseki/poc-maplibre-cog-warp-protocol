@@ -1,0 +1,138 @@
+# poc-maplibre-cog-warp-protocol
+
+`poc-maplibre-cog-warp-protocol` explores whether MapLibre GL JS can display non-GoogleMapsCompatible COGs, especially UTM-projected COGs, by doing raster reprojection and resampling in the browser with `addProtocol`.
+
+## Why this PoC exists
+
+`@geomatico/maplibre-cog-protocol` is useful when a COG is already compatible with GoogleMapsCompatible tiling assumptions, such as EPSG:3857 or EPSG:4326.
+
+That is not enough for many real-world Cloud Optimized GeoTIFFs:
+
+- OpenAerialMap imagery is often published in UTM CRSs such as `EPSG:32630` or `EPSG:32628`
+- A plain client-side COG protocol without reprojection cannot place those rasters correctly on a Web Mercator map
+
+This PoC asks a narrower question:
+
+> Can a browser-side raster warp runtime read a COG, inspect its CRS, reproject a requested Web Mercator tile back into the source CRS, resample pixels, and return a raster tile through `MapLibre GL JS addProtocol`?
+
+## Difference from `@geomatico/maplibre-cog-protocol`
+
+`@geomatico/maplibre-cog-protocol`
+
+- reads COGs directly in the browser
+- avoids a tile server for already compatible rasters
+- does **not** do arbitrary CRS reprojection / resampling
+
+This PoC
+
+- also uses a custom protocol inside MapLibre
+- explicitly targets **non-GoogleMapsCompatible** COGs
+- treats browser-side reprojection / resampling as the core technical problem
+
+## Scope and non-goals
+
+This is not trying to replace `rio-tiler`, GDAL, or a FaaS raster backend in one step.
+
+Current priorities:
+
+1. prove `cogwarp://` can feed generated raster tiles into MapLibre
+2. inspect real failing UTM COG metadata in-browser
+3. establish the z/x/y -> source CRS -> source pixel window -> overview selection flow
+4. attempt a nearest-neighbor single-tile warp for one real UTM COG
+
+Not in scope yet:
+
+- bilinear / cubic resampling
+- nodata handling
+- mosaics
+- STAC integration
+- low zoom optimization
+- production-grade worker scheduling
+- complete rio-tiler feature parity
+
+## Current status
+
+Current implemented milestone:
+
+- Vite + TypeScript + MapLibre GL JS app boots
+- `cogwarp://` protocol is registered with `addProtocol`
+- the custom protocol returns a generated PNG tile
+- MapLibre renders that raster source successfully
+
+This is intentionally a first milestone. It proves the protocol plumbing before real GeoTIFF warp logic is added.
+
+## Example COGs
+
+The PoC starts from real COGs that previously failed under a reprojection-free client-side protocol:
+
+- Abidjan (OpenAerialMap, Maxar 2019, `EPSG:32630`)
+- Guinea (OpenAerialMap, `EPSG:32628`)
+- Geomatico sample (`EPSG:3857`) as a known-working control
+
+See:
+
+- [examples/cogs.ts](./examples/cogs.ts)
+- related baseline: `/home/yuiseki/Workspaces/repos/_yuiseki/_study/study-maplibre-cog-protocol`
+
+## Why reprojection / resampling is required
+
+MapLibre requests raster tiles in Web Mercator z/x/y space. A UTM COG stores pixels in a different projected CRS. To render correctly, the runtime must:
+
+1. compute the target Web Mercator tile bounds
+2. transform those bounds into the source CRS
+3. choose a suitable overview level
+4. read the corresponding source window from the COG
+5. resample pixels into a 256x256 or 512x512 raster tile
+
+Without that, the browser is only reading pixels; it is not actually warping them.
+
+## Quick start
+
+```bash
+npm install
+npm run dev
+```
+
+## Scripts
+
+```bash
+npm run dev
+npm run build
+npm run preview
+npm run test
+```
+
+## Repository layout
+
+```text
+src/
+  main.ts
+  map.ts
+  protocol/
+    cogwarpProtocol.ts
+  cog/
+  geo/
+    tileMath.ts
+  warp/
+  workers/
+examples/
+docs/
+```
+
+## Current limitations
+
+- only a generated debug tile is returned right now
+- no real GeoTIFF pixel sampling yet
+- no worker offloading yet
+- no browser-side warp kernel yet
+- no true overview selection yet
+- no nodata logic yet
+
+## Next experiments
+
+1. read COG metadata with `geotiff.js`
+2. extract GeoKeys and derive source CRS information
+3. log target tile bbox, source CRS, source pixel window, and chosen overview
+4. implement a nearest-neighbor single-tile warp attempt for one UTM COG
+5. compare main-thread vs worker execution
+6. investigate whether OpenLayers GeoTIFF reprojection patterns or `gdal3.js` are worth borrowing
