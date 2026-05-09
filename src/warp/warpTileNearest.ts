@@ -1,7 +1,7 @@
 import type { GeoTIFFImage } from 'geotiff'
 
 import { readCogMetadata, getCogTiff } from '../cog/readCogMetadata'
-import { selectOverview } from '../cog/selectOverview'
+import { selectOverview, selectPrimaryImageStack } from '../cog/selectOverview'
 import { projectLonLatToSource } from '../geo/projection'
 import { type RasterTransform, worldToPixel } from '../geo/rasterTransform'
 import {
@@ -197,7 +197,8 @@ export async function warpTileNearest(
     (sourceProjectedBbox.maxX - sourceProjectedBbox.minX) / tileSize,
     (sourceProjectedBbox.maxY - sourceProjectedBbox.minY) / tileSize,
   )
-  const selectedOverview = selectOverview(metadata.images, targetResolutionInSourceUnits)
+  const primaryImages = selectPrimaryImageStack(metadata.images)
+  const selectedOverview = selectOverview(primaryImages, targetResolutionInSourceUnits)
   const tiff = await getCogTiff(cogUrl)
   const image = await tiff.getImage(selectedOverview.index)
   const sourceWindow = sourceBboxToWindow(

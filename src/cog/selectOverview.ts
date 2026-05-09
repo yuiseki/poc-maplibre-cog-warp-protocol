@@ -1,5 +1,14 @@
 import type { CogImageMetadata } from './readCogMetadata'
 
+export function selectPrimaryImageStack(images: CogImageMetadata[]): CogImageMetadata[] {
+  if (images.length === 0) {
+    return []
+  }
+
+  const primarySamplesPerPixel = images[0].samplesPerPixel
+  return images.filter((image) => image.samplesPerPixel === primarySamplesPerPixel)
+}
+
 export function selectOverview(
   images: CogImageMetadata[],
   targetResolutionInSourceUnits: number,
