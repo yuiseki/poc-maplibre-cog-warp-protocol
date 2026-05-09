@@ -52,14 +52,22 @@ Not in scope yet:
 
 ## Current status
 
-Current implemented milestone:
+Current implemented milestones:
 
 - Vite + TypeScript + MapLibre GL JS app boots
 - `cogwarp://` protocol is registered with `addProtocol`
 - the custom protocol returns a generated PNG tile
 - MapLibre renders that raster source successfully
+- `geotiff.js` metadata inspection is wired for real example COGs
+- `warp-nearest` performs a first browser-side single-tile warp attempt using:
+  - source CRS detection
+  - target EPSG:3857 tile bbox
+  - corner reprojection into source CRS
+  - overview selection
+  - source window estimation
+  - `readRasters({ width, height })` nearest resampling
 
-This is intentionally a first milestone. It proves the protocol plumbing before real GeoTIFF warp logic is added.
+This is still intentionally a PoC. The current warp is an approximate nearest-window warp, not a full GDAL-grade reprojection kernel.
 
 ## Example COGs
 
@@ -121,18 +129,19 @@ docs/
 
 ## Current limitations
 
-- only a generated debug tile is returned right now
-- no real GeoTIFF pixel sampling yet
-- no worker offloading yet
-- no browser-side warp kernel yet
-- no true overview selection yet
+- `warp-nearest` is approximate and does not yet do a full per-pixel inverse reprojection
+- overview affine metadata is not directly available on some images, so overview extents/resolutions are estimated from the base image
 - no nodata logic yet
+- no bilinear or cubic resampling yet
+- no worker offloading yet
+- no mosaic logic yet
+- network failures from remote object storage are still possible and should be treated as part of the experiment
 
 ## Next experiments
 
-1. read COG metadata with `geotiff.js`
-2. extract GeoKeys and derive source CRS information
-3. log target tile bbox, source CRS, source pixel window, and chosen overview
-4. implement a nearest-neighbor single-tile warp attempt for one UTM COG
-5. compare main-thread vs worker execution
-6. investigate whether OpenLayers GeoTIFF reprojection patterns or `gdal3.js` are worth borrowing
+1. validate whether the approximate `warp-nearest` is visually good enough for a first UTM success case
+2. replace bbox-envelope sampling with a proper per-pixel inverse reprojection path
+3. move warp execution into a Web Worker
+4. add nodata handling and alpha
+5. investigate whether OpenLayers GeoTIFF reprojection patterns or `gdal3.js` are worth borrowing
+6. compare main-thread vs worker execution and quantify the cost

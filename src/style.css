@@ -80,6 +80,26 @@ code {
   margin-bottom: 1rem;
 }
 
+.button-row {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.button-row button {
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.65rem;
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  background: linear-gradient(180deg, rgba(14, 165, 233, 0.22), rgba(14, 165, 233, 0.08));
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+.button-row button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .panel h2 {
   margin: 0 0 0.6rem;
   font-size: 1rem;
@@ -93,6 +113,16 @@ code {
 .muted {
   color: #90a3bb;
   font-size: 0.92rem;
+}
+
+.inspect-output {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 18rem;
+  overflow: auto;
+  font-size: 0.82rem;
+  color: #dbe7f5;
 }
 
 .map-column {

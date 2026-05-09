@@ -28,6 +28,39 @@ export function formatBbox(bbox: Bbox): string {
   return `${bbox.minX.toFixed(2)}, ${bbox.minY.toFixed(2)}, ${bbox.maxX.toFixed(2)}, ${bbox.maxY.toFixed(2)}`
 }
 
+export function mercatorToLonLat(x: number, y: number): [number, number] {
+  const lon = (x / WEB_MERCATOR_HALF_WORLD) * 180
+  const lat = (Math.atan(Math.sinh((y / WEB_MERCATOR_HALF_WORLD) * Math.PI)) * 180) / Math.PI
+  return [lon, lat]
+}
+
+export function tileBboxLonLat(z: number, x: number, y: number): Bbox {
+  const bbox = tileBbox3857(z, x, y)
+  const [minLon, minLat] = mercatorToLonLat(bbox.minX, bbox.minY)
+  const [maxLon, maxLat] = mercatorToLonLat(bbox.maxX, bbox.maxY)
+  return {
+    minX: minLon,
+    minY: minLat,
+    maxX: maxLon,
+    maxY: maxLat,
+  }
+}
+
+export function tileCoordinateFromLngLat(lon: number, lat: number, zoom: number): TileCoordinate {
+  const tilesPerAxis = 2 ** zoom
+  const x = Math.floor(((lon + 180) / 360) * tilesPerAxis)
+  const latRadians = (lat * Math.PI) / 180
+  const y = Math.floor(
+    ((1 - Math.log(Math.tan(latRadians) + 1 / Math.cos(latRadians)) / Math.PI) / 2) * tilesPerAxis,
+  )
+
+  return {
+    z: zoom,
+    x,
+    y,
+  }
+}
+
 export function parseTilePath(pathname: string): TileCoordinate {
   const match = pathname.match(/\/(\d+)\/(\d+)\/(\d+)\.(?:png|jpg|jpeg|webp)$/i)
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseTilePath, tileBbox3857 } from './tileMath'
+import { parseTilePath, tileBbox3857, tileCoordinateFromLngLat } from './tileMath'
 
 describe('tileMath', () => {
   it('computes the world bbox for z0/x0/y0', () => {
@@ -17,6 +17,14 @@ describe('tileMath', () => {
       z: 13,
       x: 7248,
       y: 3369,
+    })
+  })
+
+  it('computes a tile coordinate from lon/lat at a fixed zoom', () => {
+    expect(tileCoordinateFromLngLat(-4.002, 5.353, 13)).toEqual({
+      z: 13,
+      x: 4004,
+      y: 3974,
     })
   })
 })
